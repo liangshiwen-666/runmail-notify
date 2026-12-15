@@ -16,6 +16,14 @@ from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
+__version__ = '0.1.1'
+VERSION_INFO = (
+    f'RunMail Notify {__version__}\n'
+    'Affiliation: National University of Defense Technology (NUDT)\n'
+    'Developer: liangshiwen\n'
+    'Email: liangshiwen@nudt.edu.cn'
+)
+
 
 def config_path():
     if os.name == 'nt':
@@ -160,7 +168,14 @@ def run(command):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='notify', description='任务完成后发送邮件，例：notify ./omp.sh')
+    parser = argparse.ArgumentParser(
+        prog='notify', description='运行命令，结束后通过邮件报告状态、耗时和退出码。',
+        formatter_class=argparse.RawTextHelpFormatter,
+        epilog='首次使用\n  notify --setup\n  notify --test\n\n'
+               '运行示例\n  notify ./omp.sh\n  notify --name "计算实验" python train.py --epochs 50',
+    )
+    parser.add_argument('-V', '--version', action='version', version=VERSION_INFO,
+                        help='显示版本和开发者信息')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--setup', action='store_true', help='配置邮箱')
     mode.add_argument('--test', action='store_true', help='发送测试邮件')

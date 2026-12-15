@@ -1,3 +1,4 @@
+import io
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +14,24 @@ from email.parser import BytesParser
 from unittest.mock import patch
 
 import runmail
+
+
+class InformationTests(unittest.TestCase):
+    def test_help_and_version_without_setup(self):
+        for flag in ('-h', '--help', '-V', '--version'):
+            with self.subTest(flag=flag), patch('sys.stdout', new_callable=io.StringIO) as output, \
+                    patch.object(runmail, 'config_path') as config, self.assertRaises(SystemExit) as stop:
+                runmail.main([flag])
+            self.assertEqual(stop.exception.code, 0)
+            config.assert_not_called()
+            if flag in ('-V', '--version'):
+                self.assertEqual(output.getvalue().splitlines(), [
+                    f'RunMail Notify {runmail.__version__}',
+                    'Affiliation: National University of Defense Technology (NUDT)',
+                    'Developer: liangshiwen', 'Email: liangshiwen@nudt.edu.cn'])
+            else:
+                for item in ('--version', '--setup', '--test', 'notify ./omp.sh'):
+                    self.assertIn(item, output.getvalue())
 
 
 class CliTests(unittest.TestCase):
