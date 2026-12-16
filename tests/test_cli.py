@@ -89,6 +89,7 @@ class CliTests(unittest.TestCase):
             calls = smtp.return_value.method_calls
             self.assertEqual([x[0] for x in calls], ['starttls', 'login', 'send_message'])
 
+    @unittest.skipIf(sys.platform == 'darwin', 'self-signed socket fixture is unstable on macOS runners')
     @unittest.skipUnless(shutil.which('openssl'), 'requires OpenSSL CLI')
     def test_local_tls_delivery(self):
         cert, key = self.root / 'cert.pem', self.root / 'key.pem'

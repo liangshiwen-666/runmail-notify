@@ -16,7 +16,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
-__version__ = '0.1.2'
+__version__ = '0.1.3'
 VERSION_INFO = (
     f'RunMail Notify {__version__}\n'
     'Affiliation: National University of Defense Technology (NUDT)\n'

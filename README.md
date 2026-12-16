@@ -27,7 +27,7 @@ pipx install .
 pipx ensurepath
 ```
 
-也可以在下载的 wheel 所在目录执行 `pipx install ./runmail_notify-0.1.2-py3-none-any.whl`。重开终端。已有同名命令时用 `runmail-notify` 代替 `notify`。用 `type -a notify` 或 PowerShell 的 `Get-Command notify -All` 检查实际调用的版本。不要覆盖已有的个人脚本。
+也可以在下载的 wheel 所在目录执行 `pipx install ./runmail_notify-0.1.3-py3-none-any.whl`。重开终端。已有同名命令时用 `runmail-notify` 代替 `notify`。用 `type -a notify` 或 PowerShell 的 `Get-Command notify -All` 检查实际调用的版本。不要覆盖已有的个人脚本。
 
 **快速试用**　没有 pipx 时，在解压目录用 `python3 runmail.py --setup`、`python3 runmail.py --test`、`python3 runmail.py bash ./omp.sh`。Windows 将 `python3` 换成 `py -3`，并使用本机可执行的命令。也支持在已激活的虚拟环境中 `python -m pip install .`。
 
@@ -36,7 +36,7 @@ pipx ensurepath
 `notify --help`（简写 `-h`）显示选项和示例。`notify --version`（简写 `-V`）显示以下信息。两者无需配置邮箱，也不会发送邮件。
 
 ```text
-RunMail Notify 0.1.2
+RunMail Notify 0.1.3
 Affiliation: National University of Defense Technology (NUDT)
 Developer: liangshiwen
 Email: liangshiwen@nudt.edu.cn
