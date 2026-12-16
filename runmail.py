@@ -16,7 +16,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
-__version__ = '0.1.3'
+__version__ = '0.2.0'
 VERSION_INFO = (
     f'RunMail Notify {__version__}\n'
     'Affiliation: National University of Defense Technology (NUDT)\n'
@@ -33,26 +33,26 @@ def config_path():
     else:
         root = Path(os.getenv('XDG_CONFIG_HOME') or Path.home() / '.config')
     if not root.is_absolute():
-        raise ValueError('配置根目录必须为绝对路径')
+        raise ValueError('Configuration root must be an absolute path.')
     return root / 'runmail-notify/config.json'
 
 
 def validate(c):
     fields = {'sender', 'recipient', 'host', 'port', 'tls', 'source'}
     if not isinstance(c, dict) or set(c) != fields:
-        raise ValueError('配置不完整，请运行 notify --setup')
+        raise ValueError('Configuration is incomplete; run notify --setup.')
     for k in fields - {'port'}:
         if not isinstance(c[k], str):
-            raise ValueError('配置格式错误')
+            raise ValueError('Invalid configuration format.')
     for k in ('sender', 'recipient'):
         if not re.fullmatch(r'[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+', c[k]):
-            raise ValueError('请填写单个邮箱地址，不带姓名')
+            raise ValueError('Enter a single email address without a display name.')
     if not re.fullmatch(r'[a-zA-Z0-9.-]+', c['host']):
-        raise ValueError('SMTP 主机应为域名，不带协议和端口')
+        raise ValueError('SMTP host must be a hostname without a scheme or port.')
     if type(c['port']) is not int or not 1 <= c['port'] <= 65535:
-        raise ValueError('SMTP 端口无效')
+        raise ValueError('Invalid SMTP port.')
     if c['tls'] not in ('ssl', 'starttls') or c['source'] not in ('ask', 'env', 'vault'):
-        raise ValueError('加密方式或授权码来源无效')
+        raise ValueError('Invalid encryption mode or secret source.')
     return c
 
 
@@ -76,9 +76,9 @@ def ask(label, default=''):
 def prompt_secret():
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
-        value = getpass.getpass('邮箱 SMTP 授权码（输入隐藏）> ')
+        value = getpass.getpass('SMTP authorization code (hidden input) > ')
     if not value:
-        raise ValueError('授权码为空')
+        raise ValueError('Authorization code is empty.')
     return value
 
 
@@ -95,31 +95,31 @@ def vault(c, new=None):
         else:
             return backend.get_password(service, c['sender'])
     except Exception:
-        raise ValueError('系统密钥环不可用，请安装 vault 扩展或改选 ask / env') from None
+        raise ValueError('System keyring is unavailable; install the vault extra or choose ask / env.') from None
 
 
 def setup(path):
-    if path.exists() and ask('覆盖现有设置？输入 yes 确认', 'no') != 'yes':
-        print('已保留原设置')
+    if path.exists() and ask('Overwrite existing settings? type yes to confirm', 'no') != 'yes':
+        print('Existing settings kept.')
         return
-    sender = ask('发件邮箱')
-    recipient = ask('接收提醒的邮箱', sender)
+    sender = ask('Sender email')
+    recipient = ask('Recipient email', sender)
     domain = sender.rpartition('@')[2].lower()
     default_host = {'qq.com': 'smtp.qq.com', 'foxmail.com': 'smtp.qq.com',
                     '163.com': 'smtp.163.com', '126.com': 'smtp.126.com',
                     'gmail.com': 'smtp.gmail.com'}.get(domain, '')
-    host = ask('SMTP 主机（请核对服务商域名）', default_host)
-    tls = ask('加密方式 ssl / starttls', 'ssl').lower()
-    port = int(ask('端口', '465' if tls == 'ssl' else '587'))
-    source = ask('授权码来源 ask 每次输入 / env 环境变量 / vault 系统密钥环', 'ask')
+    host = ask('SMTP host (verify your email provider)', default_host)
+    tls = ask('Encryption ssl / starttls', 'ssl').lower()
+    port = int(ask('Port', '465' if tls == 'ssl' else '587'))
+    source = ask('Secret source: ask (prompt each time) / env (environment variable) / vault (system keyring)', 'ask')
     c = validate(dict(sender=sender, recipient=recipient, host=host, tls=tls, port=port, source=source))
     if source == 'vault':
         vault(c, prompt_secret())
     save(path, c)
-    print(f'配置已保存到 {path}')
+    print(f'Configuration saved to {path}')
     if source == 'env':
-        print('运行前请在当前终端设置 RUNMAIL_SMTP_PASSWORD')
-    print('运行 notify --test 发送测试邮件')
+        print('Set RUNMAIL_SMTP_PASSWORD in the current terminal before running.')
+    print('Run notify --test to send a test email.')
 
 
 def secret(c):
@@ -127,7 +127,7 @@ def secret(c):
         return prompt_secret()
     value = os.getenv('RUNMAIL_SMTP_PASSWORD') if c['source'] == 'env' else vault(c)
     if not value:
-        raise ValueError('未找到 SMTP 授权码，请检查来源或重新运行 notify --setup')
+        raise ValueError('SMTP authorization code not found; check the source or rerun notify --setup.')
     return value
 
 
@@ -158,17 +158,17 @@ def run(command):
         rc = subprocess.run(command, env=env, check=False).returncode
         return 128 - rc if rc < 0 else rc
     except FileNotFoundError:
-        print('找不到命令，请检查路径', file=sys.stderr)
+        print('Command not found; check the path.', file=sys.stderr)
         return 127
     except OSError as exc:
-        print(f'无法启动命令 ({type(exc).__name__})', file=sys.stderr)
+        print(f'Could not start command ({type(exc).__name__}).', file=sys.stderr)
         return 126
     except KeyboardInterrupt:
         return 130
 
 
 def _prepare_output():
-    """Avoid crashing when a redirected Windows stream cannot encode Chinese."""
+    """Avoid crashing when a redirected Windows stream cannot encode non-ASCII text."""
     for stream in (sys.stdout, sys.stderr):
         try:
             if stream is not None and hasattr(stream, 'reconfigure'):
@@ -180,24 +180,24 @@ def _prepare_output():
 def main(argv=None):
     _prepare_output()
     parser = argparse.ArgumentParser(
-        prog='notify', description='运行命令，结束后通过邮件报告状态、耗时和退出码。',
+        prog='notify', description='Run a command and email its status, duration, and exit code when it finishes.',
         formatter_class=argparse.RawTextHelpFormatter,
-        epilog='首次使用\n  notify --setup\n  notify --test\n\n'
-               '运行示例\n  notify ./omp.sh\n  notify --name "计算实验" python train.py --epochs 50',
+        epilog='First time\n  notify --setup\n  notify --test\n\n'
+               'Examples\n  notify ./omp.sh\n  notify --name "training run" python train.py --epochs 50',
     )
     parser.add_argument('-V', '--version', action='version', version=VERSION_INFO,
-                        help='显示版本和开发者信息')
+                        help='Show version and developer information')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--setup', action='store_true', help='配置邮箱')
-    mode.add_argument('--test', action='store_true', help='发送测试邮件')
-    parser.add_argument('--name', help='邮件中的任务名，默认只显示可执行文件名')
-    parser.add_argument('command', nargs=argparse.REMAINDER, help='要运行的命令及参数')
+    mode.add_argument('--setup', action='store_true', help='Configure email settings')
+    mode.add_argument('--test', action='store_true', help='Send a test email')
+    parser.add_argument('--name', help='Task name shown in the email; defaults to the executable name')
+    parser.add_argument('command', nargs=argparse.REMAINDER, help='Command and arguments to run')
     a = parser.parse_args(argv)
     cmd = a.command
     if cmd[:1] == ['--']:
         cmd = cmd[1:]
     if (a.setup or a.test) and cmd:
-        parser.error('配置和测试模式不接受命令')
+        parser.error('Setup and test modes do not accept a command.')
     if not (a.setup or a.test or cmd):
         parser.print_help()
         return 2
@@ -207,31 +207,31 @@ def main(argv=None):
             setup(path)
             return 0
         if not path.is_file():
-            raise ValueError('请先运行 notify --setup')
+            raise ValueError('Run notify --setup first.')
         c = validate(json.loads(path.read_text(encoding='utf-8')))
         password = secret(c)
     except (OSError, EOFError, ValueError, getpass.GetPassWarning) as exc:
-        print(f'配置失败，任务未启动。{exc}', file=sys.stderr)
+        print(f'Configuration failed; the command was not started. {exc}', file=sys.stderr)
         return 2
 
     rc = 0
     if a.test:
-        subject, body = '测试通知', '收到这封邮件说明通知链路已打通。'
+        subject, body = 'Test notification', 'If you received this email, the notification pipeline is working.'
     else:
-        name = ' '.join((a.name or Path(cmd[0]).name).split())[:100] or '任务'
+        name = ' '.join((a.name or Path(cmd[0]).name).split())[:100] or 'task'
         start = time.monotonic()
         rc = run(cmd)
         duration = time.monotonic() - start
-        status = '成功' if rc == 0 else ('中断' if rc == 130 else '失败')
+        status = 'Success' if rc == 0 else ('Interrupted' if rc == 130 else 'Failed')
         subject = f'{status} · {name}'
-        body = (f'{subject}\n退出码 {rc}\n耗时 {duration:.2f} 秒\n'
-                f'结束时间 {datetime.now().astimezone().isoformat(timespec="seconds")}')
+        body = (f'{subject}\nExit code {rc}\nDuration {duration:.2f} seconds\n'
+                f'Finished at {datetime.now().astimezone().isoformat(timespec="seconds")}')
         print(body, file=sys.stderr)
     try:
         send(c, password, subject, body)
-        print('SMTP 服务器已接受邮件', file=sys.stderr)
+        print('SMTP server accepted the email.', file=sys.stderr)
     except Exception as exc:
-        print(f'邮件通知失败 ({type(exc).__name__})，请用 notify --test 检查设置', file=sys.stderr)
+        print(f'Email notification failed ({type(exc).__name__}); run notify --test to check settings.', file=sys.stderr)
         if a.test:
             return 1
     return rc

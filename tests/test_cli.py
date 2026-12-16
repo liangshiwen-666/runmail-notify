@@ -67,7 +67,7 @@ class CliTests(unittest.TestCase):
         with patch.object(runmail, 'send') as mail:
             self.assertEqual(runmail.main([sys.executable, '-c', code, 'a b']), 7)
             body = mail.call_args.args[-1]
-            self.assertIn('退出码 7', body)
+            self.assertIn('Exit code 7', body)
             self.assertNotIn('RUNMAIL', body)
 
     def test_mail_failure(self):
@@ -134,9 +134,9 @@ class CliTests(unittest.TestCase):
             thread.start()
             ctx = ssl.create_default_context(cafile=str(cert))
             with patch('ssl.create_default_context', return_value=ctx):
-                self.assertEqual(runmail.main(['--name', '测试', sys.executable, '-c', 'pass']), 0)
+                self.assertEqual(runmail.main(['--name', 'test run', sys.executable, '-c', 'pass']), 0)
             thread.join(5)
         msg = BytesParser(policy=policy.default).parsebytes(b''.join(received))
         self.assertEqual(msg['To'], self.c['recipient'])
-        self.assertIn('成功 · 测试', msg['Subject'])
-        self.assertIn('退出码 0', msg.get_content())
+        self.assertIn('Success · test run', msg['Subject'])
+        self.assertIn('Exit code 0', msg.get_content())
