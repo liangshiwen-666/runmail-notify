@@ -17,6 +17,14 @@ import runmail
 
 
 class InformationTests(unittest.TestCase):
+    def test_non_utf8_help(self):
+        with patch('sys.stdout', new_callable=io.StringIO) as output, \
+                patch.object(runmail, 'config_path') as config, self.assertRaises(SystemExit) as stop:
+            runmail.main(['--help'])
+        self.assertEqual(stop.exception.code, 0)
+        config.assert_not_called()
+        self.assertIn('notify ./omp.sh', output.getvalue())
+
     def test_help_and_version_without_setup(self):
         for flag in ('-h', '--help', '-V', '--version'):
             with self.subTest(flag=flag), patch('sys.stdout', new_callable=io.StringIO) as output, \

@@ -16,7 +16,7 @@ from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
-__version__ = '0.1.1'
+__version__ = '0.1.2'
 VERSION_INFO = (
     f'RunMail Notify {__version__}\n'
     'Affiliation: National University of Defense Technology (NUDT)\n'
@@ -167,7 +167,18 @@ def run(command):
         return 130
 
 
+def _prepare_output():
+    """Avoid crashing when a redirected Windows stream cannot encode Chinese."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if stream is not None and hasattr(stream, 'reconfigure'):
+                stream.reconfigure(errors='replace')
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
 def main(argv=None):
+    _prepare_output()
     parser = argparse.ArgumentParser(
         prog='notify', description='运行命令，结束后通过邮件报告状态、耗时和退出码。',
         formatter_class=argparse.RawTextHelpFormatter,
